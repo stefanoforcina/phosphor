@@ -23,7 +23,3 @@ Thumbs.db
 build/
 dist/
 *.egg-info/
-
-# Temporary audio tests
-test_audio.py
-test_audio_player.py
