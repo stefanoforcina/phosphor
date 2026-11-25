@@ -29,9 +29,9 @@ class PlaylistTrackWidget(QWidget):
         self.file_path = file_path
 
         self.selected = False
+        self.playing = False
 
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self.create_interface(font_family)
@@ -43,7 +43,7 @@ class PlaylistTrackWidget(QWidget):
         layout.setContentsMargins(4, 2, 4, 2)
         layout.setSpacing(8)
 
-        # Playback indicator
+        # Selection and playback indicator
         self.playback_led = PlaybackLED()
         layout.addWidget(self.playback_led)
 
@@ -73,9 +73,16 @@ class PlaylistTrackWidget(QWidget):
 
         layout.addWidget(self.track_display, 1)
 
+    def update_led(self):
+        """Keep the LED active when selected or playing."""
+
+        self.playback_led.set_active(self.selected or self.playing)
+
     def set_playing(self, playing):
-        """Update the playback indicator."""
-        self.playback_led.set_active(playing)
+        """Update the playback state."""
+
+        self.playing = playing
+        self.update_led()
 
     def set_track(self, artist, title):
         """Update the displayed track information."""
@@ -86,14 +93,10 @@ class PlaylistTrackWidget(QWidget):
         self.track_display.set_value(f"{artist} - {title}")
 
     def set_selected(self, selected):
-        """Update the visual selection state."""
+        """Update the selection state."""
 
         self.selected = selected
-
-        if selected:
-            self.setStyleSheet("background-color: #193126;border-radius: 3px;")
-        else:
-            self.setStyleSheet("background-color: transparent;border-radius: 3px;")
+        self.update_led()
 
     def mousePressEvent(self, event):
         """Handle track selection."""
