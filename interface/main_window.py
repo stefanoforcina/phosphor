@@ -1,0 +1,278 @@
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QBrush, QPalette, QPixmap
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QGridLayout,
+    QMainWindow,
+    QVBoxLayout,
+    QWidget,
+)
+
+from constants import (
+    APP_NAME,
+    COLOR_DISPLAY,
+    COLOR_PANEL,
+    COLOR_PHOSPHOR,
+    COLOR_TEXT_LIGHT,
+    FONT_SIZE_PANEL,
+    FONT_SIZE_SECTION,
+    PLAYLIST_MIN_HEIGHT,
+    VISUALIZATION_COLUMNS,
+    VISUALIZATION_NAMES,
+    WINDOW_HEIGHT,
+    WINDOW_WIDTH,
+)
+from interface.audio_player import AudioPlayer
+from interface.menu_bar import ApplicationMenuBar
+from interface.metadata_reader import read_metadata
+from interface.now_playing import NowPlayingWidget
+from interface.playlist import PlaylistWidget
+from interface.widgets import create_label
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle(APP_NAME)
+        self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
+
+        # Create application menu bar
+        self.menu_bar = ApplicationMenuBar(self)
+        self.setMenuBar(self.menu_bar)
+        self.menu_bar.open_files_action.triggered.connect(self.open_files)
+
+        # Create audio player
+        self.audio_player = AudioPlayer(self)
+
+        self.current_position = 0
+        self.track_duration = 0
+
+        # Connect audio player signals
+        self.audio_player.position_changed.connect(self.update_playback_time)
+
+        self.audio_player.duration_changed.connect(self.update_track_duration)
+
+        # Build the main interface
+        self.create_interface()
+
+    def create_interface(self):
+        """Build the main application interface."""
+
+        central_widget = QWidget()
+        central_widget.setObjectName("centralWidget")
+        self.setCentralWidget(central_widget)
+
+        texture_path = (
+            Path(__file__).resolve().parent.parent
+            / "resources"
+            / "textures"
+            / "black_plastic.png"
+        )
+
+        texture = QPixmap(str(texture_path))
+
+        palette = central_widget.palette()
+        palette.setBrush(QPalette.ColorRole.Window, QBrush(texture))
+
+        central_widget.setPalette(palette)
+        central_widget.setAutoFillBackground(True)
+
+        main_layout = QVBoxLayout(central_widget)
+        main_layout.setContentsMargins(8, 8, 8, 8)
+        main_layout.setSpacing(8)
+
+        # Now Playing
+        self.now_playing = NowPlayingWidget()
+
+        # Connect transport controls
+        self.now_playing.transport_controls.play_button.clicked.connect(
+            self.audio_player.play
+        )
+
+        self.now_playing.transport_controls.pause_button.clicked.connect(
+            self.audio_player.pause
+        )
+
+        self.now_playing.transport_controls.stop_button.clicked.connect(
+            self.audio_player.stop
+        )
+
+        self.now_playing.transport_controls.rewind_button.clicked.connect(
+            self.audio_player.rewind
+        )
+
+        self.now_playing.transport_controls.fast_forward_button.clicked.connect(
+            self.audio_player.fast_forward
+        )
+
+        self.now_playing.transport_controls.previous_button.clicked.connect(
+            self.previous_track
+        )
+
+        self.now_playing.transport_controls.next_button.clicked.connect(self.next_track)
+
+        main_layout.addWidget(self.now_playing)
+
+        self.playlist = PlaylistWidget()
+        self.playlist.setMinimumHeight(PLAYLIST_MIN_HEIGHT)
+
+        main_layout.addWidget(self.playlist)
+
+        self.playlist.selection_changed.connect(self.load_selected_track)
+
+        # Visualization grid
+        visualization_layout = QGridLayout()
+        visualization_layout.setSpacing(8)
+
+        for index, name in enumerate(VISUALIZATION_NAMES):
+            panel = create_label(
+                text=name,
+                background=COLOR_DISPLAY,
+                foreground=COLOR_PHOSPHOR,
+                font_size=FONT_SIZE_PANEL,
+                bold=True,
+                alignment=Qt.AlignmentFlag.AlignCenter,
+            )
+
+            row = index // VISUALIZATION_COLUMNS
+            column = index % VISUALIZATION_COLUMNS
+
+            visualization_layout.addWidget(
+                panel,
+                row,
+                column,
+            )
+
+        main_layout.addLayout(visualization_layout, 1)
+
+    def open_files(self):
+        """Open audio files and add them to the playlist."""
+
+        file_paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Select Audio Files",
+            "",
+            "MP3 Files (*.mp3);;All Files (*)",
+        )
+
+        for file_path in file_paths:
+            metadata = read_metadata(file_path)
+
+            self.playlist.add_track(
+                artist=metadata["artist"],
+                title=metadata["title"],
+                file_path=metadata["file_path"],
+            )
+
+    def load_selected_track(self, track):
+        """Load the selected track and update the Now Playing display."""
+
+        self.current_position = 0
+        self.track_duration = 0
+
+        self.now_playing.time_display.set_value("00:00  00:00")
+        self.now_playing.progress_bar.set_progress(0.0)
+
+        if not track.file_path:
+            return
+
+        metadata = read_metadata(track.file_path)
+
+        # Prepare audio information for the DSEG14 display
+        bitrate = metadata["bitrate"] // 1000
+        sample_rate = metadata["sample_rate"] / 1000
+
+        audio_info = [
+            metadata["channels"],
+            f"{bitrate} KBPS",
+            f"{sample_rate:g} KHZ",
+            metadata["format"],
+        ]
+
+        self.now_playing.set_audio_info(audio_info)
+
+        # Load the audio file
+        self.audio_player.load(track.file_path)
+
+        # Update Now Playing information
+        self.now_playing.title_label.setText(metadata["title"])
+        self.now_playing.artist_label.setText(metadata["artist"])
+
+        album_info = metadata["album"]
+
+        if metadata["year"]:
+            album_info += f" · {metadata['year']}"
+
+        self.now_playing.album_label.setText(album_info)
+
+    def next_track(self):
+        """Select and load the next track in the playlist."""
+
+        if not self.playlist.tracks:
+            return
+
+        if self.playlist.selected_track is None:
+            next_index = 0
+        else:
+            current_index = self.playlist.tracks.index(self.playlist.selected_track)
+            next_index = current_index + 1
+
+        if next_index >= len(self.playlist.tracks):
+            return
+
+        next_track = self.playlist.tracks[next_index]
+        self.playlist.select_track(next_track)
+
+    def previous_track(self):
+        """Select and load the previous track in the playlist."""
+
+        if not self.playlist.tracks:
+            return
+
+        if self.playlist.selected_track is None:
+            previous_index = 0
+        else:
+            current_index = self.playlist.tracks.index(self.playlist.selected_track)
+            previous_index = current_index - 1
+
+        if previous_index < 0:
+            return
+
+        previous_track = self.playlist.tracks[previous_index]
+        self.playlist.select_track(previous_track)
+
+    def format_time(self, milliseconds):
+        """Convert milliseconds to MM:SS format."""
+
+        total_seconds = milliseconds // 1000
+        minutes = total_seconds // 60
+        seconds = total_seconds % 60
+
+        return f"{minutes:02d}:{seconds:02d}"
+
+    def update_playback_time(self, position):
+        """Update the current playback time."""
+
+        self.current_position = position
+
+        current_time = self.format_time(self.current_position)
+        total_time = self.format_time(self.track_duration)
+
+        self.now_playing.time_display.set_value(f"{current_time}  {total_time}")
+
+        if self.track_duration > 0:
+            progress = self.current_position / self.track_duration
+            self.now_playing.progress_bar.set_progress(progress)
+
+    def update_track_duration(self, duration):
+        """Update the total track duration."""
+
+        self.track_duration = duration
+
+        current_time = self.format_time(self.current_position)
+        total_time = self.format_time(self.track_duration)
+
+        self.now_playing.time_display.set_value(f"{current_time}  {total_time}")
