@@ -133,7 +133,7 @@ class MainWindow(QMainWindow):
             row = index // VISUALIZATION_COLUMNS
             column = index % VISUALIZATION_COLUMNS
 
-            if name == "VU METERS":
+            if name == "PEAK METER":
                 # VU meter display housing
                 panel = DisplayHousing(smoked=True)
 

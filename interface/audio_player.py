@@ -1,4 +1,5 @@
 import math
+import subprocess
 
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtMultimedia import (
@@ -38,6 +39,23 @@ class AudioPlayer(QObject):
         self.player.playbackStateChanged.connect(self.playback_state_changed.emit)
         self.player.mediaStatusChanged.connect(self.media_status_changed.emit)
         self.player.errorOccurred.connect(self.error_occurred.emit)
+
+    def get_system_volume(self):
+        """Return the current system volume as a value between 0.0 and 1.0."""
+        try:
+            output = subprocess.check_output(
+                ["pactl", "get-sink-volume", "@DEFAULT_SINK@"], text=True
+            )
+
+            for line in output.splitlines():
+                if "front-left:" in line:
+                    volume_text = line.split("/")[1].strip().replace("%", "")
+                    return float(volume_text) / 100.0
+
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            return 1.0
+
+        return 1.0
 
     def analyze_audio_buffer(self, buffer):
         """Analyze decoded audio and emit normalized stereo levels."""
@@ -79,6 +97,11 @@ class AudioPlayer(QObject):
         if channel_count == 1:
             right_peak = left_peak
 
+        # Apply system volume to the analyzed signal
+        system_volume = self.get_system_volume()
+        left_peak *= system_volume
+        right_peak *= system_volume
+
         # Convert amplitude to a -60 dB to 0 dB display range
         def amplitude_to_level(amplitude):
             if amplitude <= 0.0:
@@ -91,8 +114,10 @@ class AudioPlayer(QObject):
 
             return (db + 60.0) / 60.0
 
-        left_level = amplitude_to_level(left_peak)
-        right_level = amplitude_to_level(right_peak)
+        volume = self.audio_output.volume()
+
+        left_level = amplitude_to_level(left_peak * volume)
+        right_level = amplitude_to_level(right_peak * volume)
 
         self.stereo_levels.emit(left_level, right_level)
 
@@ -107,10 +132,12 @@ class AudioPlayer(QObject):
     def pause(self):
         """Pause audio playback."""
         self.player.pause()
+        self.stereo_levels.emit(0.0, 0.0)
 
     def stop(self):
         """Stop audio playback."""
         self.player.stop()
+        self.stereo_levels.emit(0.0, 0.0)
 
     def set_position(self, position):
         """Set the playback position in milliseconds."""

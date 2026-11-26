@@ -93,7 +93,7 @@ class StereoLevelMeter(QWidget):
         painter.drawText(
             title_rect,
             Qt.AlignmentFlag.AlignCenter,
-            "VU METER",
+            "PEAK METER",
         )
 
         # Static dB scale
