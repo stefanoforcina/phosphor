@@ -1,11 +1,12 @@
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import (
     QColor,
-    QLinearGradient,
     QPainter,
     QPen,
 )
 from PySide6.QtWidgets import QWidget
+
+from constants import LED_GAP, LED_HEIGHT, LED_MARGIN, LED_WIDTH
 
 
 class LedProgressBar(QWidget):
@@ -47,19 +48,21 @@ class LedProgressBar(QWidget):
         painter.drawRoundedRect(background, 3, 3)
 
         # LED dimensions
-        margin = 10
-        gap = 4
-        led_height = 6
+        margin = LED_MARGIN
+        gap = LED_GAP
+        led_width = LED_WIDTH
+        led_height = LED_HEIGHT
 
         available_width = self.width() - (margin * 2)
-        led_width = (available_width - (gap * (self.led_count - 1))) / self.led_count
+
+        led_count = int((available_width + gap) / (led_width + gap))
 
         led_y = (self.height() - led_height) / 2
 
         # Number of illuminated LEDs
-        active_count = int(self.progress * self.led_count)
+        active_count = int(self.progress * led_count)
 
-        for index in range(self.led_count):
+        for index in range(led_count):
             x = margin + index * (led_width + gap)
 
             led_rect = (
@@ -80,26 +83,16 @@ class LedProgressBar(QWidget):
                     (5, 30),
                     (3, 45),
                 ]:
-                    pen = QPen(
-                        QColor(138, 255, 181, alpha),
-                        width,
-                    )
+                    glow_color = QColor("#42C879")
+                    glow_color.setAlpha(alpha)
+                    pen = QPen(glow_color, width)
                     painter.setPen(pen)
                     painter.setBrush(Qt.BrushStyle.NoBrush)
                     painter.drawRoundedRect(rect, 2, 2)
 
                 # Illuminated LED
-                gradient = QLinearGradient(
-                    rect.topLeft(),
-                    rect.bottomLeft(),
-                )
-
-                gradient.setColorAt(0.0, QColor("#C0FFD2"))
-                gradient.setColorAt(0.4, QColor("#8AFFB5"))
-                gradient.setColorAt(1.0, QColor("#42C879"))
-
                 painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(gradient)
+                painter.setBrush(QColor("#42C879"))
                 painter.drawRoundedRect(rect, 1, 1)
 
             else:

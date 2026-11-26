@@ -22,10 +22,12 @@ from constants import (
     WINDOW_WIDTH,
 )
 from interface.audio_player import AudioPlayer
+from interface.display_housing import DisplayHousing
 from interface.menu_bar import ApplicationMenuBar
 from interface.metadata_reader import read_metadata
 from interface.now_playing import NowPlayingWidget
 from interface.playlist import PlaylistWidget
+from interface.stereo_level_meter import StereoLevelMeter
 from interface.widgets import create_label
 
 
@@ -54,6 +56,9 @@ class MainWindow(QMainWindow):
 
         # Build the main interface
         self.create_interface()
+
+        # Connect stereo level meter
+        self.audio_player.stereo_levels.connect(self.update_vu_meter)
 
     def create_interface(self):
         """Build the main application interface."""
@@ -125,17 +130,31 @@ class MainWindow(QMainWindow):
         visualization_layout.setSpacing(8)
 
         for index, name in enumerate(VISUALIZATION_NAMES):
-            panel = create_label(
-                text=name,
-                background=COLOR_DISPLAY,
-                foreground=COLOR_PHOSPHOR,
-                font_size=FONT_SIZE_PANEL,
-                bold=True,
-                alignment=Qt.AlignmentFlag.AlignCenter,
-            )
-
             row = index // VISUALIZATION_COLUMNS
             column = index % VISUALIZATION_COLUMNS
+
+            if name == "VU METERS":
+                # VU meter display housing
+                panel = DisplayHousing(smoked=True)
+
+                panel_layout = QVBoxLayout(panel)
+                panel_layout.setContentsMargins(8, 6, 8, 6)
+                panel_layout.setSpacing(0)
+
+                self.vu_meter = StereoLevelMeter(led_count=32)
+
+                panel_layout.addWidget(self.vu_meter)
+
+            else:
+                # Existing visualization placeholder
+                panel = create_label(
+                    text=name,
+                    background=COLOR_DISPLAY,
+                    foreground=COLOR_PHOSPHOR,
+                    font_size=FONT_SIZE_PANEL,
+                    bold=True,
+                    alignment=Qt.AlignmentFlag.AlignCenter,
+                )
 
             visualization_layout.addWidget(
                 panel,
@@ -273,3 +292,9 @@ class MainWindow(QMainWindow):
         total_time = self.format_time(self.track_duration)
 
         self.now_playing.time_display.set_value(f"{current_time}  {total_time}")
+
+    def update_vu_meter(self, left, right):
+        """Update the stereo level meter."""
+
+        if hasattr(self, "vu_meter"):
+            self.vu_meter.set_levels(left, right)

@@ -4,12 +4,16 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from constants import LED_GAP, LED_HEIGHT, LED_MARGIN, LED_WIDTH
+
 
 class StereoLevelMeter(QWidget):
     """Vintage stereo LED level meter."""
 
     def __init__(self, led_count=32, parent=None):
         super().__init__(parent)
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
 
         self.led_count = led_count
         self.left_level = 0.0
@@ -48,22 +52,31 @@ class StereoLevelMeter(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        # Panel background
-        painter.fillRect(self.rect(), QColor("#050807"))
-
         # Layout
         label_width = 24
         left_margin = 10
         right_margin = 10
-        top_margin = 50
+
+        # Vertical centering
+        group_height = 100
+        vertical_offset = (self.height() - group_height) / 2
+
+        top_margin = 50 + vertical_offset
         row_spacing = 48
 
         bar_width = self.width() - label_width - left_margin - right_margin
 
-        led_gap = 4
-        led_height = 8
+        # LED dimensions
+        led_gap = LED_GAP
+        led_height = LED_HEIGHT
+        led_width = LED_WIDTH
 
-        led_width = (bar_width - led_gap * (self.led_count - 1)) / self.led_count
+        # Dynamic LED count
+        available_width = bar_width - (LED_MARGIN * 2)
+
+        led_count = int((available_width + led_gap) / (led_width + led_gap))
+        green_count = int(led_count * 0.50)
+        yellow_count = int(led_count * 0.30)
 
         # Instrument title
         title_font = QFont(self.technical_font, 10)
@@ -72,7 +85,7 @@ class StereoLevelMeter(QWidget):
 
         title_rect = QRectF(
             0,
-            2,
+            vertical_offset,
             self.width(),
             20,
         )
@@ -115,7 +128,7 @@ class StereoLevelMeter(QWidget):
 
                 painter.drawText(
                     int(x - 10),
-                    scale_y,
+                    int(scale_y),
                     text,
                 )
 
@@ -145,10 +158,15 @@ class StereoLevelMeter(QWidget):
             )
 
             # Number of illuminated LEDs
-            active_count = int(level * self.led_count)
+            active_count = int(level * led_count)
 
-            for index in range(self.led_count):
-                x = left_margin + label_width + index * (led_width + led_gap)
+            for index in range(led_count):
+                x = (
+                    left_margin
+                    + label_width
+                    + LED_MARGIN
+                    + index * (led_width + led_gap)
+                )
 
                 led_rect = QRectF(
                     x,
@@ -158,11 +176,11 @@ class StereoLevelMeter(QWidget):
                 )
 
                 # Color zones
-                if index < 22:
+                if index < green_count:
                     active_color = QColor("#42C879")
                     inactive_color = QColor("#193126")
 
-                elif index < 27:
+                elif index < green_count + yellow_count:
                     active_color = QColor("#FFD84A")
                     inactive_color = QColor("#39351C")
 

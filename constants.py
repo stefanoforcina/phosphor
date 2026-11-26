@@ -76,3 +76,9 @@ NOW_PLAYING_HEIGHT = 150
 
 # Playback controls
 CONTROL_BUTTON_SIZE = 38
+
+# LED configuration
+LED_WIDTH = 16
+LED_HEIGHT = 8
+LED_GAP = 4
+LED_MARGIN = 10
