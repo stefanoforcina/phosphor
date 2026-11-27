@@ -45,6 +45,7 @@ class AudioPlayer(QObject):
         self.player.durationChanged.connect(self.duration_changed.emit)
         self.player.playbackStateChanged.connect(self.playback_state_changed.emit)
         self.player.mediaStatusChanged.connect(self.media_status_changed.emit)
+        self.player.mediaStatusChanged.connect(self.handle_media_status)
         self.player.errorOccurred.connect(self.error_occurred.emit)
 
     def get_system_volume(self):
@@ -201,6 +202,11 @@ class AudioPlayer(QObject):
         # Calculate and emit spectrum values
         spectrum = self.calculate_spectrum(fft_samples, sample_rate)
         self.spectrum_values.emit(spectrum)
+
+    def handle_media_status(self, status):
+        """Handle media status changes."""
+        if status == self.player.MediaStatus.EndOfMedia:
+            self.stop()
 
     def load(self, file_path):
         """Load an audio file into the player."""
