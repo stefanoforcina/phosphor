@@ -362,15 +362,17 @@ class MainWindow(QMainWindow):
             self.vu_meter.set_levels(left, right)
 
     def update_stereo_balance(self, left, right):
-        """Update the stereo balance display with smoothing."""
+        """Update stereo balance with independent LED and numeric smoothing."""
 
         if not hasattr(self, "stereo_balance"):
             return
 
-        # Reset immediately when playback is paused or stopped
+        # Reset when playback is paused or stopped
         if left == 0.0 and right == 0.0:
             self.smoothed_balance = 0.0
-            self.stereo_balance.set_balance(0.0)
+            self.display_balance = 0
+            self.display_balance_float = 0.0
+            self.stereo_balance.set_balance(0.0, 0)
             return
 
         total = left + right
@@ -380,15 +382,34 @@ class MainWindow(QMainWindow):
         else:
             raw_balance = (right - left) / total
 
-        # Enhanced sensitivity
+        # Sensitivity curve
         raw_balance = math.copysign(math.sqrt(abs(raw_balance)), raw_balance)
 
-        # Smooth movement
+        # Smooth balance for LEDs
         if not hasattr(self, "smoothed_balance"):
             self.smoothed_balance = 0.0
 
-        smoothing = 0.10
+        self.smoothed_balance += (raw_balance - self.smoothed_balance) * 0.10
 
-        self.smoothed_balance += (raw_balance - self.smoothed_balance) * smoothing
+        # Independent smoothing for numeric display
+        if not hasattr(self, "display_balance_float"):
+            self.display_balance_float = 0.0
 
-        self.stereo_balance.set_balance(self.smoothed_balance)
+        self.display_balance_float += (
+            self.smoothed_balance - self.display_balance_float
+        ) * 0.05
+
+        # Numeric value with hysteresis
+        if not hasattr(self, "display_balance"):
+            self.display_balance = 0
+
+        display_float = self.display_balance_float * 100
+
+        if display_float > self.display_balance + 0.65:
+            self.display_balance += 1
+
+        elif display_float < self.display_balance - 0.65:
+            self.display_balance -= 1
+
+        # Update display
+        self.stereo_balance.set_balance(self.smoothed_balance, self.display_balance)

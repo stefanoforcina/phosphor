@@ -30,6 +30,7 @@ class StereoBalance(QWidget):
         self.led_count = 0
         self.balance = 0.0
         self.active_leds = 0
+        self.display_balance = 0
         self.setMinimumHeight(40)
 
         # Load technical font
@@ -58,7 +59,9 @@ class StereoBalance(QWidget):
 
         half_count = self.led_count // 2
 
-        self.active_leds = int(abs(self.balance) * half_count)
+        self.active_leds = (
+            max(1, int(abs(self.balance) * half_count)) if self.balance != 0 else 0
+        )
 
         self.update()
 
@@ -211,11 +214,7 @@ class StereoBalance(QWidget):
         )
 
         # Balance value
-        value_font = QFont(self.technical_font, 8)
-        painter.setFont(value_font)
-        painter.setPen(QColor("#B5B8B6"))
-
-        balance_value = int(self.balance * 100)
+        balance_value = self.display_balance
 
         if balance_value > 0:
             balance_text = f"+{balance_value}"
@@ -246,10 +245,15 @@ class StereoBalance(QWidget):
 
         return max(0, led_count)
 
-    def set_balance(self, balance):
-        """Set stereo balance between -1.0 and +1.0."""
+    def set_balance(self, balance, display_balance=None):
+        """Set stereo balance and numeric display value."""
 
         self.balance = max(-1.0, min(1.0, balance))
+
+        if display_balance is not None:
+            self.display_balance = display_balance
+        else:
+            self.display_balance = round(self.balance * 100)
 
         half_count = self.led_count // 2
 
