@@ -27,6 +27,7 @@ from interface.menu_bar import ApplicationMenuBar
 from interface.metadata_reader import read_metadata
 from interface.now_playing import NowPlayingWidget
 from interface.playlist import PlaylistWidget
+from interface.spectrum_analyzer import SpectrumAnalyzer
 from interface.stereo_level_meter import StereoLevelMeter
 from interface.widgets import create_label
 
@@ -59,6 +60,11 @@ class MainWindow(QMainWindow):
 
         # Connect stereo level meter
         self.audio_player.stereo_levels.connect(self.update_vu_meter)
+
+        # Connect spectrum analyzer
+        self.audio_player.spectrum_values.connect(
+            self.spectrum_analyzer.set_spectrum_values
+        )
 
     def create_interface(self):
         """Build the main application interface."""
@@ -129,12 +135,40 @@ class MainWindow(QMainWindow):
         visualization_layout = QGridLayout()
         visualization_layout.setSpacing(8)
 
+        # Visualization grid
+        visualization_layout = QGridLayout()
+        visualization_layout.setSpacing(8)
+
         for index, name in enumerate(VISUALIZATION_NAMES):
             row = index // VISUALIZATION_COLUMNS
             column = index % VISUALIZATION_COLUMNS
 
-            if name == "PEAK METER":
-                # VU meter display housing
+            # Spectrum Analyzer occupies the Spectrogram and Stereo Vectorscope spaces.
+            if name == "STEREO VECTORSCOPE":
+                continue
+
+            elif name == "SPECTROGRAM":
+                panel = DisplayHousing(smoked=True)
+
+                panel_layout = QVBoxLayout(panel)
+                panel_layout.setContentsMargins(8, 6, 8, 6)
+                panel_layout.setSpacing(0)
+
+                self.spectrum_analyzer = SpectrumAnalyzer()
+
+                panel_layout.addWidget(self.spectrum_analyzer)
+
+                # Occupy two rows vertically.
+                visualization_layout.addWidget(
+                    panel,
+                    row,
+                    column,
+                    2,
+                    1,
+                )
+
+            elif name == "PEAK METER":
+                # Peak Meter display housing
                 panel = DisplayHousing(smoked=True)
 
                 panel_layout = QVBoxLayout(panel)
@@ -144,6 +178,12 @@ class MainWindow(QMainWindow):
                 self.vu_meter = StereoLevelMeter(led_count=32)
 
                 panel_layout.addWidget(self.vu_meter)
+
+                visualization_layout.addWidget(
+                    panel,
+                    row,
+                    column,
+                )
 
             else:
                 # Existing visualization placeholder
@@ -156,11 +196,11 @@ class MainWindow(QMainWindow):
                     alignment=Qt.AlignmentFlag.AlignCenter,
                 )
 
-            visualization_layout.addWidget(
-                panel,
-                row,
-                column,
-            )
+                visualization_layout.addWidget(
+                    panel,
+                    row,
+                    column,
+                )
 
         main_layout.addLayout(visualization_layout, 1)
 

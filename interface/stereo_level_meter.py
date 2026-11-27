@@ -107,7 +107,7 @@ class StereoLevelMeter(QWidget):
         painter.setPen(QColor("#778078"))
 
         scale_labels = [
-            ("-60", 0.0),
+            ("-60 dBFS", 0.0),
             ("-48", 0.17),
             ("-36", 0.34),
             ("-24", 0.51),

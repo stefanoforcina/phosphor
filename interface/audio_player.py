@@ -1,6 +1,7 @@
 import math
 import subprocess
 
+import numpy as np
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtMultimedia import (
     QAudioBufferOutput,
@@ -12,12 +13,18 @@ from PySide6.QtMultimedia import (
 class AudioPlayer(QObject):
     """Audio playback engine for RetroWave Audio Player."""
 
+    FFT_BAND_COUNT = 24
+    FFT_MIN_FREQUENCY = 20.0
+    FFT_MAX_FREQUENCY = 20000.0
+    FFT_SMOOTHING = 0.35
+
     position_changed = Signal(int)
     duration_changed = Signal(int)
     playback_state_changed = Signal(object)
     media_status_changed = Signal(object)
     error_occurred = Signal(object, str)
     stereo_levels = Signal(float, float)
+    spectrum_values = Signal(list)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -31,9 +38,9 @@ class AudioPlayer(QObject):
         # Audio buffer output for visualization
         self.audio_buffer_output = QAudioBufferOutput(self)
         self.player.setAudioBufferOutput(self.audio_buffer_output)
-
         self.audio_buffer_output.audioBufferReceived.connect(self.analyze_audio_buffer)
-
+        self.spectrum_smoothed = np.zeros(self.FFT_BAND_COUNT, dtype=float)
+        self.visualization_enabled = False
         self.player.positionChanged.connect(self.position_changed.emit)
         self.player.durationChanged.connect(self.duration_changed.emit)
         self.player.playbackStateChanged.connect(self.playback_state_changed.emit)
@@ -57,8 +64,70 @@ class AudioPlayer(QObject):
 
         return 1.0
 
+    def calculate_spectrum(self, samples, sample_rate):
+        """Calculate normalized logarithmic FFT bands from audio samples."""
+
+        if len(samples) < 2:
+            return [0.0] * self.FFT_BAND_COUNT
+
+        samples = np.asarray(samples, dtype=float)
+
+        # Remove DC offset
+        samples -= np.mean(samples)
+
+        # Apply Hann window
+        window = np.hanning(len(samples))
+        samples *= window
+
+        # FFT
+        fft_values = np.fft.rfft(samples)
+        magnitudes = np.abs(fft_values)
+
+        frequencies = np.fft.rfftfreq(len(samples), d=1.0 / sample_rate)
+
+        # Logarithmic frequency bands
+        band_edges = np.logspace(
+            np.log10(self.FFT_MIN_FREQUENCY),
+            np.log10(self.FFT_MAX_FREQUENCY),
+            self.FFT_BAND_COUNT + 1,
+        )
+
+        spectrum = []
+
+        for i in range(self.FFT_BAND_COUNT):
+            lower = band_edges[i]
+            upper = band_edges[i + 1]
+
+            mask = (frequencies >= lower) & (frequencies < upper)
+
+            if np.any(mask):
+                magnitude = np.max(magnitudes[mask])
+            else:
+                magnitude = 0.0
+
+            spectrum.append(magnitude)
+
+        spectrum = np.asarray(spectrum)
+
+        # Normalize spectrum
+        maximum = np.max(spectrum)
+
+        if maximum > 0:
+            spectrum /= maximum
+
+        # Temporal smoothing
+        self.spectrum_smoothed = (
+            self.FFT_SMOOTHING * spectrum
+            + (1.0 - self.FFT_SMOOTHING) * self.spectrum_smoothed
+        )
+
+        return self.spectrum_smoothed.tolist()
+
     def analyze_audio_buffer(self, buffer):
         """Analyze decoded audio and emit normalized stereo levels."""
+
+        if not self.visualization_enabled:
+            return
 
         if not buffer.isValid():
             self.stereo_levels.emit(0.0, 0.0)
@@ -67,6 +136,7 @@ class AudioPlayer(QObject):
         audio_format = buffer.format()
         channel_count = audio_format.channelCount()
         bytes_per_sample = audio_format.bytesPerSample()
+        sample_rate = audio_format.sampleRate()
 
         if channel_count < 1 or bytes_per_sample < 1:
             return
@@ -76,6 +146,7 @@ class AudioPlayer(QObject):
 
         left_peak = 0.0
         right_peak = 0.0
+        fft_samples = []
 
         frame_size = bytes_per_sample * channel_count
 
@@ -86,12 +157,18 @@ class AudioPlayer(QObject):
 
                 sample = audio_format.normalizedSampleValue(buffer_data[sample_offset:])
 
+                fft_samples.append(sample)
+
                 peak = abs(sample)
 
                 if channel == 0:
                     left_peak = max(left_peak, peak)
                 else:
                     right_peak = max(right_peak, peak)
+
+        # Create a mono signal for spectrum analysis
+        if channel_count >= 2:
+            fft_samples = fft_samples[::channel_count]
 
         # Mono tracks use the same signal for both channels
         if channel_count == 1:
@@ -121,23 +198,34 @@ class AudioPlayer(QObject):
 
         self.stereo_levels.emit(left_level, right_level)
 
+        # Calculate and emit spectrum values
+        spectrum = self.calculate_spectrum(fft_samples, sample_rate)
+        self.spectrum_values.emit(spectrum)
+
     def load(self, file_path):
         """Load an audio file into the player."""
         self.player.setSource(QUrl.fromLocalFile(file_path))
 
     def play(self):
         """Start or resume audio playback."""
+        self.visualization_enabled = True
         self.player.play()
 
     def pause(self):
         """Pause audio playback."""
+        self.visualization_enabled = False
         self.player.pause()
         self.stereo_levels.emit(0.0, 0.0)
+        self.spectrum_smoothed = np.zeros(self.FFT_BAND_COUNT, dtype=float)
+        self.spectrum_values.emit([0.0] * self.FFT_BAND_COUNT)
 
     def stop(self):
         """Stop audio playback."""
+        self.visualization_enabled = False
         self.player.stop()
         self.stereo_levels.emit(0.0, 0.0)
+        self.spectrum_smoothed = np.zeros(self.FFT_BAND_COUNT, dtype=float)
+        self.spectrum_values.emit([0.0] * self.FFT_BAND_COUNT)
 
     def set_position(self, position):
         """Set the playback position in milliseconds."""
