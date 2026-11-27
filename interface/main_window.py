@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -28,6 +29,7 @@ from interface.metadata_reader import read_metadata
 from interface.now_playing import NowPlayingWidget
 from interface.playlist import PlaylistWidget
 from interface.spectrum_analyzer import SpectrumAnalyzer
+from interface.stereo_balance import StereoBalance
 from interface.stereo_level_meter import StereoLevelMeter
 from interface.widgets import create_label
 
@@ -60,6 +62,9 @@ class MainWindow(QMainWindow):
 
         # Connect stereo level meter
         self.audio_player.stereo_levels.connect(self.update_vu_meter)
+
+        # Connect stereo balance
+        self.audio_player.stereo_levels.connect(self.update_stereo_balance)
 
         # Connect spectrum analyzer
         self.audio_player.spectrum_values.connect(
@@ -178,6 +183,23 @@ class MainWindow(QMainWindow):
                 self.vu_meter = StereoLevelMeter(led_count=32)
 
                 panel_layout.addWidget(self.vu_meter)
+
+                visualization_layout.addWidget(
+                    panel,
+                    row,
+                    column,
+                )
+
+            elif name == "FFT SPECTRUM":
+                panel = DisplayHousing(smoked=True)
+
+                panel_layout = QVBoxLayout(panel)
+                panel_layout.setContentsMargins(8, 6, 8, 6)
+                panel_layout.setSpacing(0)
+
+                self.stereo_balance = StereoBalance()
+
+                panel_layout.addWidget(self.stereo_balance)
 
                 visualization_layout.addWidget(
                     panel,
@@ -338,3 +360,35 @@ class MainWindow(QMainWindow):
 
         if hasattr(self, "vu_meter"):
             self.vu_meter.set_levels(left, right)
+
+    def update_stereo_balance(self, left, right):
+        """Update the stereo balance display with smoothing."""
+
+        if not hasattr(self, "stereo_balance"):
+            return
+
+        # Reset immediately when playback is paused or stopped
+        if left == 0.0 and right == 0.0:
+            self.smoothed_balance = 0.0
+            self.stereo_balance.set_balance(0.0)
+            return
+
+        total = left + right
+
+        if total <= 0.000001:
+            raw_balance = 0.0
+        else:
+            raw_balance = (right - left) / total
+
+        # Enhanced sensitivity
+        raw_balance = math.copysign(math.sqrt(abs(raw_balance)), raw_balance)
+
+        # Smooth movement
+        if not hasattr(self, "smoothed_balance"):
+            self.smoothed_balance = 0.0
+
+        smoothing = 0.10
+
+        self.smoothed_balance += (raw_balance - self.smoothed_balance) * smoothing
+
+        self.stereo_balance.set_balance(self.smoothed_balance)

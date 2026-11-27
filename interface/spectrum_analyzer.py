@@ -108,7 +108,7 @@ class SpectrumAnalyzer(QWidget):
         painter.setFont(title_font)
         painter.setPen(QColor("#9BA89E"))
         title_rect = QRectF(0, 0, width, title_height)
-        painter.drawText(title_rect, Qt.AlignmentFlag.AlignCenter, "SPECTRUM ANALYZER")
+        painter.drawText(title_rect, Qt.AlignmentFlag.AlignCenter, "Spectrum Analyzer")
 
         # Number of columns is determined by the available width and label size.
         # Columns are then spread evenly across the full inner width.
