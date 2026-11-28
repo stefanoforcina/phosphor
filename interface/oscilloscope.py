@@ -88,14 +88,14 @@ class Oscilloscope(QWidget):
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
 
-        self.peak_unit_label.setFixedWidth(30)
+        self.peak_unit_label.setFixedWidth(55)
         self.peak_unit_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
 
         # Peak readout layout
         self.peak_readout_layout = QHBoxLayout()
-        self.peak_readout_layout.setSpacing(2)
+        self.peak_readout_layout.setSpacing(4)
 
         self.peak_readout_layout.addWidget(self.peak_number_label)
         self.peak_readout_layout.addWidget(self.peak_unit_label)
@@ -179,3 +179,15 @@ class Oscilloscope(QWidget):
     def set_waveform(self, values):
         """Update LED matrix waveform."""
         self.led_matrix.set_waveform(values)
+
+    def reset_display(self):
+        """Reset oscilloscope display when playback is inactive."""
+
+        self.peak_display_value = None
+        self.peak_hold_counter = 0
+
+        self.peak_number_label.setText("-.--")
+        self.time_value_label.setText("20 ms")
+
+        self.peak_timer.stop()
+        self.led_matrix.set_waveform([])

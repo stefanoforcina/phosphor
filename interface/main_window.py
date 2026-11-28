@@ -3,6 +3,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QPalette, QPixmap
+from PySide6.QtMultimedia import QMediaPlayer
 from PySide6.QtWidgets import (
     QFileDialog,
     QGridLayout,
@@ -65,7 +66,7 @@ class MainWindow(QMainWindow):
         self.audio_player.stereo_levels.connect(self.update_vu_meter)
 
         # Connect stereo balance
-        self.audio_player.stereo_levels.connect(self.update_stereo_balance)
+        self.audio_player.stereo_balance_levels.connect(self.update_stereo_balance)
 
         # Connect spectrum analyzer
         self.audio_player.spectrum_values.connect(
@@ -76,6 +77,13 @@ class MainWindow(QMainWindow):
 
         # Connect oscilloscope peak values
         self.audio_player.stereo_peaks_dbfs.connect(self.update_oscilloscope_peaks)
+
+        # Connect playback state to oscilloscopes
+        self.audio_player.playback_state_changed.connect(self.update_oscilloscope_state)
+
+        self.audio_player.playback_state_changed.connect(
+            self.reset_stereo_balance_on_playback_state
+        )
 
     def create_interface(self):
         """Build the main application interface."""
@@ -391,6 +399,19 @@ class MainWindow(QMainWindow):
         if hasattr(self, "vu_meter"):
             self.vu_meter.set_levels(left, right)
 
+    def reset_stereo_balance_on_playback_state(self, state):
+        """Reset stereo balance when playback is paused or stopped."""
+
+        if state == QMediaPlayer.PlaybackState.PlayingState:
+            return
+
+        self.smoothed_balance = 0.0
+        self.display_balance = 0
+        self.display_balance_float = 0.0
+
+        if hasattr(self, "stereo_balance"):
+            self.stereo_balance.set_balance(0.0, 0)
+
     def update_stereo_balance(self, left, right):
         """Update stereo balance with independent LED and numeric smoothing."""
 
@@ -398,10 +419,14 @@ class MainWindow(QMainWindow):
             return
 
         # Reset when playback is paused or stopped
-        if left == 0.0 and right == 0.0:
+        if (
+            self.audio_player.player.playbackState()
+            != QMediaPlayer.PlaybackState.PlayingState
+        ):
             self.smoothed_balance = 0.0
             self.display_balance = 0
             self.display_balance_float = 0.0
+
             self.stereo_balance.set_balance(0.0, 0)
             return
 
@@ -445,7 +470,13 @@ class MainWindow(QMainWindow):
         self.stereo_balance.set_balance(self.smoothed_balance, self.display_balance)
 
     def update_oscilloscopes(self, left_samples, right_samples):
-        """Update left and right oscilloscopes with audio waveform samples."""
+        """Update oscilloscopes only while audio is playing."""
+
+        if (
+            self.audio_player.player.playbackState()
+            != QMediaPlayer.PlaybackState.PlayingState
+        ):
+            return
 
         if hasattr(self, "oscilloscope_left"):
             self.oscilloscope_left.set_waveform(left_samples)
@@ -454,10 +485,27 @@ class MainWindow(QMainWindow):
             self.oscilloscope_right.set_waveform(right_samples)
 
     def update_oscilloscope_peaks(self, left_peak, right_peak):
-        """Update left and right oscilloscope peak displays."""
+        """Update oscilloscope peaks only while audio is playing."""
+
+        if (
+            self.audio_player.player.playbackState()
+            != QMediaPlayer.PlaybackState.PlayingState
+        ):
+            return
 
         if hasattr(self, "oscilloscope_left"):
             self.oscilloscope_left.set_peak(left_peak)
 
         if hasattr(self, "oscilloscope_right"):
             self.oscilloscope_right.set_peak(right_peak)
+
+    def update_oscilloscope_state(self, state):
+        """Reset oscilloscopes when playback is paused or stopped."""
+
+        if state == QMediaPlayer.PlaybackState.PlayingState:
+            self.oscilloscope_left.peak_timer.start()
+            self.oscilloscope_right.peak_timer.start()
+            return
+
+        self.oscilloscope_left.reset_display()
+        self.oscilloscope_right.reset_display()

@@ -233,5 +233,4 @@ class LEDMatrix(QWidget):
                     1,
                     1,
                 )
-
         painter.end()
