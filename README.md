@@ -36,8 +36,6 @@ Because sometimes, all it takes is a song, a glowing display, and a few memories
 
 **Welcome to RetroWave.**
 
----
-
 ## License
 
 RetroWave Audio Player is released under the [MIT License](LICENSE).
