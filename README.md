@@ -1,184 +1,23 @@
 # RetroWave Audio Player
 
-**A retro-inspired Hi-Fi audio player for Linux, built with Python and PySide6.**
+## A little journey back to the 80s
 
-RetroWave is a desktop audio player inspired by the Hi-Fi equipment of the 1980s. It combines modern software with a vintage visual aesthetic featuring digital displays, segmented fonts, LED indicators and classic audio controls.
+RetroWave Audio Player was born from an idea, a memory, and a passion.
 
-The project aims to recreate the atmosphere of vintage audio equipment while providing a modern, modular and extensible audio playback experience.
+I've always been fascinated by the Hi-Fi systems of the 1980s. Their unmistakable design, glowing displays, LED bars dancing to the rhythm of the music, buttons, knobs, and that feeling that these devices were not simply made to play music, but to be experienced.
 
-> *A little bit of the 80s. A lot of passion for music and code.*
+That fascination inspired me to create a music player that could bring back some of that atmosphere. I didn't want to build just another audio player. I wanted to recreate, through software, a small piece of that world.
 
----
+RetroWave Audio Player is the result of that desire: a music player inspired by vintage Hi-Fi equipment, featuring an aesthetic reminiscent of the 80s and visualizations designed to capture the charm of old electronic displays.
 
-## Features
+The project is developed in **Python**, but above all, it has been a journey of experimentation, ideas, challenges, and curiosity. The development process was made possible also through the use of **Artificial Intelligence**, which helped me turn an idea into something tangible, step by step.
 
-### Audio Playback
-- Audio playback using Qt Multimedia
-- Play, pause and stop controls
-- Previous and next track navigation
-- Rewind and fast-forward
-- Playback position tracking
+RetroWave Audio Player is not meant to be perfect, nor to compete with professional music players. It's simply a personal project, born from the desire to create something I enjoy, something that reflects who I am and brings together some of my passions.
 
-### Playlist
-- Load audio files into the playlist
-- Track selection
-- Display artist and track title
-- Visual indication of the selected track
+I hope someone out there will enjoy it too. And most of all, I hope that, while listening to their favorite songs, it will take them on a little journey back in time.
 
-### Metadata
-- Read audio metadata using Mutagen
-- Display track title, artist, album and year
-- Retrieve technical audio information:
-  - Audio format
-  - Bitrate
-  - Sample rate
-  - Number of channels
+Because sometimes, all it takes is a song, a glowing display, and a few memories to travel back to those years, even if only for a moment.
 
-### Retro Interface
-- Vintage-inspired Hi-Fi design
-- Matrix-style display
-- Seven-segment digital displays
-- LED playback progress bar
-- Retro transport controls
-- Custom fonts and graphics
+**Welcome to RetroWave.**
 
----
-
-## Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Application logic |
-| PySide6 | GUI framework |
-| Qt Multimedia | Audio playback |
-| Mutagen | Audio metadata |
-| NumPy | Numerical processing |
-| SciPy | Signal processing |
-| PyQtGraph | Audio visualizations (planned) |
-| C | Future DSP engine |
-
----
-
-## Interface
-
-*Screenshots will be added as development progresses.*
-
----
-
-## Installation
-
-### Requirements
-
-- Linux
-- Python 3.13+
-- Git
-
-### Clone the repository
-
-```bash
-git clone https://github.com/stefanoforcina/Retrowave.git
-cd Retrowave
-```
-
-### Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-Activate it:
-
-```bash
-source .venv/bin/activate
-```
-
-### Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### Run RetroWave
-
-```bash
-python main.py
-```
-
----
-
-## 🗺️ Roadmap
-
-RetroWave is currently under active development.
-
-### Completed
-
-- [x] Initial GUI
-- [x] Retro-inspired interface
-- [x] Custom digital displays
-- [x] Transport controls
-- [x] Audio playback
-- [x] Playlist management
-- [x] Track navigation
-- [x] Audio metadata reading
-- [x] Playback time display
-- [x] LED progress bar
-- [x] Audio technical information display
-
-### In Progress / Planned
-
-- [ ] PCM audio processing pipeline
-- [ ] VU meter
-- [ ] Left and right channel oscilloscopes
-- [ ] Spectrum analyzer
-- [ ] Waterfall visualization
-- [ ] Stereo visualization
-- [ ] Audio DSP engine written in C
-- [ ] Audio library management
-- [ ] SQLite-based music library
-- [ ] Album artwork support
-- [ ] Additional interface refinements
-
----
-
-## Project Philosophy
-
-RetroWave is being developed with a modular architecture.
-
-The goal is to keep the graphical interface, audio playback, playlist management, audio processing and visualization components as independent as possible.
-
-The planned architecture will combine:
-
-- **Python** for application logic and GUI
-- **PySide6** for the graphical interface
-- **C** for performance-critical audio processing
-- **PyQtGraph** for real-time visualizations
-
-Development is incremental, with each feature designed, tested and integrated into the application.
-
----
-
-## Project Status
-
-**Early development**
-
-RetroWave currently provides a working audio player with playlist management, metadata reading, playback controls and a retro-inspired interface.
-
-The audio visualization system and DSP architecture are among the next major development milestones.
-
----
-
-## Author
-
-**Stefano Forcina**
-
-Developed with curiosity, passion for music, programming and the aesthetics of vintage Hi-Fi equipment.
-
----
-
-## License
-
-License to be determined.
-
----
-
-*RetroWave — Rediscover the sound of the 80s.*
+_Turn on the music. Turn back the time._ 🎶
