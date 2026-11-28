@@ -3,7 +3,7 @@ APP_NAME = "RetroWave Audio Player"
 
 # Main window
 WINDOW_WIDTH = 1500
-WINDOW_HEIGHT = 1000
+WINDOW_HEIGHT = 1100
 
 # Layout
 VISUALIZATION_COLUMNS = 2

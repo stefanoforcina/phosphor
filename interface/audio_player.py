@@ -25,6 +25,8 @@ class AudioPlayer(QObject):
     error_occurred = Signal(object, str)
     stereo_levels = Signal(float, float)
     spectrum_values = Signal(list)
+    stereo_waveforms = Signal(list, list)
+    stereo_peaks_dbfs = Signal(float, float)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -147,17 +149,24 @@ class AudioPlayer(QObject):
 
         left_peak = 0.0
         right_peak = 0.0
+
+        left_samples = []
+        right_samples = []
+
         fft_samples = []
 
         frame_size = bytes_per_sample * channel_count
 
         # Analyze interleaved audio samples
         for offset in range(0, buffer_size, frame_size):
+            frame_samples = []
+
             for channel in range(min(channel_count, 2)):
                 sample_offset = offset + bytes_per_sample * channel
 
                 sample = audio_format.normalizedSampleValue(buffer_data[sample_offset:])
 
+                frame_samples.append(sample)
                 fft_samples.append(sample)
 
                 peak = abs(sample)
@@ -166,6 +175,14 @@ class AudioPlayer(QObject):
                     left_peak = max(left_peak, peak)
                 else:
                     right_peak = max(right_peak, peak)
+
+            # Store waveform samples
+            if channel_count >= 2:
+                left_samples.append(frame_samples[0])
+                right_samples.append(frame_samples[1])
+            else:
+                left_samples.append(frame_samples[0])
+                right_samples.append(frame_samples[0])
 
         # Create a mono signal for spectrum analysis
         if channel_count >= 2:
@@ -179,6 +196,19 @@ class AudioPlayer(QObject):
         system_volume = self.get_system_volume()
         left_peak *= system_volume
         right_peak *= system_volume
+
+        # Convert peak amplitude to dBFS
+        def peak_to_dbfs(peak):
+            if peak <= 0.0:
+                return -60.0
+
+            return max(-60.0, 20.0 * math.log10(peak))
+
+        left_peak_dbfs = peak_to_dbfs(left_peak)
+        right_peak_dbfs = peak_to_dbfs(right_peak)
+
+        # Emit stereo peak values
+        self.stereo_peaks_dbfs.emit(left_peak_dbfs, right_peak_dbfs)
 
         # Convert amplitude to a -60 dB to 0 dB display range
         def amplitude_to_level(amplitude):
@@ -202,6 +232,9 @@ class AudioPlayer(QObject):
         # Calculate and emit spectrum values
         spectrum = self.calculate_spectrum(fft_samples, sample_rate)
         self.spectrum_values.emit(spectrum)
+
+        # Emit stereo waveform samples
+        self.stereo_waveforms.emit(left_samples, right_samples)
 
     def handle_media_status(self, status):
         """Handle media status changes."""

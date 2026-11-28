@@ -27,6 +27,7 @@ from interface.display_housing import DisplayHousing
 from interface.menu_bar import ApplicationMenuBar
 from interface.metadata_reader import read_metadata
 from interface.now_playing import NowPlayingWidget
+from interface.oscilloscope import Oscilloscope
 from interface.playlist import PlaylistWidget
 from interface.spectrum_analyzer import SpectrumAnalyzer
 from interface.stereo_balance import StereoBalance
@@ -70,6 +71,11 @@ class MainWindow(QMainWindow):
         self.audio_player.spectrum_values.connect(
             self.spectrum_analyzer.set_spectrum_values
         )
+        # Connect oscilloscope waveforms
+        self.audio_player.stereo_waveforms.connect(self.update_oscilloscopes)
+
+        # Connect oscilloscope peak values
+        self.audio_player.stereo_peaks_dbfs.connect(self.update_oscilloscope_peaks)
 
     def create_interface(self):
         """Build the main application interface."""
@@ -200,6 +206,30 @@ class MainWindow(QMainWindow):
                 self.stereo_balance = StereoBalance()
 
                 panel_layout.addWidget(self.stereo_balance)
+
+                visualization_layout.addWidget(
+                    panel,
+                    row,
+                    column,
+                )
+
+            elif name in ("OSCILLOSCOPE LEFT", "OSCILLOSCOPE RIGHT"):
+                panel = DisplayHousing(smoked=True)
+
+                panel_layout = QVBoxLayout(panel)
+                panel_layout.setContentsMargins(8, 6, 8, 6)
+                panel_layout.setSpacing(0)
+
+                channel = "L" if name == "OSCILLOSCOPE LEFT" else "R"
+
+                oscilloscope = Oscilloscope(channel=channel)
+
+                panel_layout.addWidget(oscilloscope)
+
+                if channel == "L":
+                    self.oscilloscope_left = oscilloscope
+                else:
+                    self.oscilloscope_right = oscilloscope
 
                 visualization_layout.addWidget(
                     panel,
@@ -413,3 +443,21 @@ class MainWindow(QMainWindow):
 
         # Update display
         self.stereo_balance.set_balance(self.smoothed_balance, self.display_balance)
+
+    def update_oscilloscopes(self, left_samples, right_samples):
+        """Update left and right oscilloscopes with audio waveform samples."""
+
+        if hasattr(self, "oscilloscope_left"):
+            self.oscilloscope_left.set_waveform(left_samples)
+
+        if hasattr(self, "oscilloscope_right"):
+            self.oscilloscope_right.set_waveform(right_samples)
+
+    def update_oscilloscope_peaks(self, left_peak, right_peak):
+        """Update left and right oscilloscope peak displays."""
+
+        if hasattr(self, "oscilloscope_left"):
+            self.oscilloscope_left.set_peak(left_peak)
+
+        if hasattr(self, "oscilloscope_right"):
+            self.oscilloscope_right.set_peak(right_peak)
