@@ -1,5 +1,15 @@
 # RetroWave Audio Player
 
+![Version](https://img.shields.io/badge/version-v0.1.0-8ec07c)
+![Python](https://img.shields.io/badge/Python-3.13-83a598)
+![Platform](https://img.shields.io/badge/Platform-Linux-fabd2f)
+![Status](https://img.shields.io/badge/status-in_development-fe8019)
+![License](https://img.shields.io/badge/License-MIT-d3869b)
+
+<p align="center">
+  <img src="resources/images/logo.png" width="400">
+</p>
+
 ## A little journey back to the 80s
 
 RetroWave Audio Player was born from an idea, a memory, and a passion.
@@ -25,3 +35,9 @@ them on a little journey back in time.
 Because sometimes, all it takes is a song, a glowing display, and a few memories to travel back to those years, even if only for a moment.
 
 **Welcome to RetroWave.**
+
+---
+
+## License
+
+RetroWave Audio Player is released under the [MIT License](LICENSE).
