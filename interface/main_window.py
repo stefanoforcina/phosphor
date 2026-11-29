@@ -14,12 +14,7 @@ from PySide6.QtWidgets import (
 
 from constants import (
     APP_NAME,
-    COLOR_DISPLAY,
-    COLOR_PHOSPHOR,
-    FONT_SIZE_PANEL,
     PLAYLIST_MIN_HEIGHT,
-    VISUALIZATION_COLUMNS,
-    VISUALIZATION_NAMES,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
@@ -33,7 +28,6 @@ from interface.playlist import PlaylistWidget
 from interface.spectrum_analyzer import SpectrumAnalyzer
 from interface.stereo_balance import StereoBalance
 from interface.stereo_level_meter import StereoLevelMeter
-from interface.widgets import create_label
 
 
 class MainWindow(QMainWindow):
@@ -85,6 +79,14 @@ class MainWindow(QMainWindow):
             self.reset_stereo_balance_on_playback_state
         )
 
+    def create_display_panel(self, widget):
+        panel = DisplayHousing(smoked=True)
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(8, 6, 8, 6)
+        panel_layout.setSpacing(0)
+        panel_layout.addWidget(widget)
+        return panel
+
     def create_interface(self):
         """Build the main application interface."""
 
@@ -112,7 +114,7 @@ class MainWindow(QMainWindow):
         main_layout.setSpacing(8)
 
         # Now Playing
-        self.now_playing = NowPlayingWidget()
+        self.now_playing = NowPlayingWidget(panel_factory=self.create_display_panel)
 
         # Connect transport controls
         self.now_playing.transport_controls.play_button.clicked.connect(
@@ -143,7 +145,7 @@ class MainWindow(QMainWindow):
 
         main_layout.addWidget(self.now_playing)
 
-        self.playlist = PlaylistWidget()
+        self.playlist = PlaylistWidget(panel_factory=self.create_display_panel)
         self.playlist.setMinimumHeight(PLAYLIST_MIN_HEIGHT)
 
         main_layout.addWidget(self.playlist)
@@ -154,114 +156,30 @@ class MainWindow(QMainWindow):
         visualization_layout = QGridLayout()
         visualization_layout.setSpacing(8)
 
-        # Visualization grid
-        visualization_layout = QGridLayout()
-        visualization_layout.setSpacing(8)
+        # Left and Right Oscilloscopes
+        self.oscilloscope_left = Oscilloscope(channel="L")
+        panel = self.create_display_panel(self.oscilloscope_left)
+        visualization_layout.addWidget(panel, 0, 0)
+        self.oscilloscope_right = Oscilloscope(channel="R")
+        panel = self.create_display_panel(self.oscilloscope_right)
+        visualization_layout.addWidget(panel, 0, 1)
 
-        for index, name in enumerate(VISUALIZATION_NAMES):
-            row = index // VISUALIZATION_COLUMNS
-            column = index % VISUALIZATION_COLUMNS
+        # Stereo Balance and Spectrum Analyzer
+        self.stereo_balance = StereoBalance()
+        panel = self.create_display_panel(self.stereo_balance)
+        visualization_layout.addWidget(panel, 1, 0)
+        self.spectrum_analyzer = SpectrumAnalyzer()
+        panel = self.create_display_panel(self.spectrum_analyzer)
 
-            # Spectrum Analyzer occupies the Spectrogram and Stereo Vectorscope spaces.
-            if name == "STEREO VECTORSCOPE":
-                continue
+        # Spectrum Analyzer occupies two rows
+        visualization_layout.addWidget(panel, 1, 1, 2, 1)
 
-            elif name == "SPECTROGRAM":
-                panel = DisplayHousing(smoked=True)
+        # Peak Meter
+        self.vu_meter = StereoLevelMeter(led_count=32)
+        panel = self.create_display_panel(self.vu_meter)
+        visualization_layout.addWidget(panel, 2, 0)
 
-                panel_layout = QVBoxLayout(panel)
-                panel_layout.setContentsMargins(8, 6, 8, 6)
-                panel_layout.setSpacing(0)
-
-                self.spectrum_analyzer = SpectrumAnalyzer()
-
-                panel_layout.addWidget(self.spectrum_analyzer)
-
-                # Occupy two rows vertically.
-                visualization_layout.addWidget(
-                    panel,
-                    row,
-                    column,
-                    2,
-                    1,
-                )
-
-            elif name == "PEAK METER":
-                # Peak Meter display housing
-                panel = DisplayHousing(smoked=True)
-
-                panel_layout = QVBoxLayout(panel)
-                panel_layout.setContentsMargins(8, 6, 8, 6)
-                panel_layout.setSpacing(0)
-
-                self.vu_meter = StereoLevelMeter(led_count=32)
-
-                panel_layout.addWidget(self.vu_meter)
-
-                visualization_layout.addWidget(
-                    panel,
-                    row,
-                    column,
-                )
-
-            elif name == "FFT SPECTRUM":
-                panel = DisplayHousing(smoked=True)
-
-                panel_layout = QVBoxLayout(panel)
-                panel_layout.setContentsMargins(8, 6, 8, 6)
-                panel_layout.setSpacing(0)
-
-                self.stereo_balance = StereoBalance()
-
-                panel_layout.addWidget(self.stereo_balance)
-
-                visualization_layout.addWidget(
-                    panel,
-                    row,
-                    column,
-                )
-
-            elif name in ("OSCILLOSCOPE LEFT", "OSCILLOSCOPE RIGHT"):
-                panel = DisplayHousing(smoked=True)
-
-                panel_layout = QVBoxLayout(panel)
-                panel_layout.setContentsMargins(8, 6, 8, 6)
-                panel_layout.setSpacing(0)
-
-                channel = "L" if name == "OSCILLOSCOPE LEFT" else "R"
-
-                oscilloscope = Oscilloscope(channel=channel)
-
-                panel_layout.addWidget(oscilloscope)
-
-                if channel == "L":
-                    self.oscilloscope_left = oscilloscope
-                else:
-                    self.oscilloscope_right = oscilloscope
-
-                visualization_layout.addWidget(
-                    panel,
-                    row,
-                    column,
-                )
-
-            else:
-                # Existing visualization placeholder
-                panel = create_label(
-                    text=name,
-                    background=COLOR_DISPLAY,
-                    foreground=COLOR_PHOSPHOR,
-                    font_size=FONT_SIZE_PANEL,
-                    bold=True,
-                    alignment=Qt.AlignmentFlag.AlignCenter,
-                )
-
-                visualization_layout.addWidget(
-                    panel,
-                    row,
-                    column,
-                )
-
+        # Add visualization grid to main layout
         main_layout.addLayout(visualization_layout, 1)
 
     def open_files(self):

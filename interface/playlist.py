@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from interface.display_housing import DisplayHousing
 from interface.font_manager import load_application_fonts
 from interface.playlist_track import PlaylistTrackWidget
 
@@ -15,8 +14,10 @@ class PlaylistWidget(QWidget):
 
     selection_changed = Signal(object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, panel_factory=None):
         super().__init__(parent)
+
+        self.panel_factory = panel_factory
 
         self.fonts = load_application_fonts()
         self.tracks = []
@@ -31,11 +32,11 @@ class PlaylistWidget(QWidget):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Recessed playlist housing
-        self.display_housing = DisplayHousing()
-        main_layout.addWidget(self.display_housing)
+        # Playlist content
+        playlist_content = QWidget()
+        main_layout.addWidget(self.panel_factory(playlist_content))
 
-        housing_layout = QVBoxLayout(self.display_housing)
+        housing_layout = QVBoxLayout(playlist_content)
         housing_layout.setContentsMargins(8, 8, 8, 8)
 
         # Scrollable track list

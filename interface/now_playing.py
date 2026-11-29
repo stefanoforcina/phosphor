@@ -12,12 +12,10 @@ from constants import (
     ALBUM_COVER_SIZE,
     COLOR_BACKGROUND,
     COLOR_DISPLAY,
-    COLOR_PANEL,
     COLOR_PHOSPHOR,
     CONTROL_BUTTON_SIZE,
     MATRIX_COLOR,
 )
-from interface.display_housing import DisplayHousing
 from interface.font_manager import load_application_fonts
 from interface.led_progress_bar import LedProgressBar
 from interface.segment_display import SegmentDisplay
@@ -25,8 +23,10 @@ from interface.transport_controls import TransportControls
 
 
 class NowPlayingWidget(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, panel_factory=None):
         super().__init__(parent)
+
+        self.panel_factory = panel_factory
 
         self.fonts = load_application_fonts()
 
@@ -45,8 +45,8 @@ class NowPlayingWidget(QWidget):
 
         main_layout = QVBoxLayout(self)
 
-        main_layout.setContentsMargins(10, 10, 10, 10)
-        main_layout.setSpacing(15)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(8)
 
         # Main display row
         display_layout = QHBoxLayout()
@@ -77,8 +77,9 @@ class NowPlayingWidget(QWidget):
 
         # Matrix display
         family = self.fonts["matrix_1"]
-        panel = self.create_panel()
-        panel_layout = QVBoxLayout(panel)
+        matrix_display = QWidget()
+        panel = self.panel_factory(matrix_display)
+        panel_layout = QVBoxLayout(matrix_display)
 
         self.title_label = QLabel()
         self.title_label.setFont(QFont(family, 18))
@@ -108,9 +109,10 @@ class NowPlayingWidget(QWidget):
         controls_layout = QVBoxLayout()
 
         # LED progress display housing
-        self.progress_panel = self.create_panel()
+        progress_display = QWidget()
+        self.progress_panel = self.panel_factory(progress_display)
 
-        progress_layout = QVBoxLayout(self.progress_panel)
+        progress_layout = QVBoxLayout(progress_display)
         progress_layout.setContentsMargins(10, 5, 10, 5)
 
         self.progress_bar = LedProgressBar(led_count=32)
@@ -131,8 +133,9 @@ class NowPlayingWidget(QWidget):
         segment_layout.setSpacing(10)
 
         # DSEG7 - Playback time
-        dseg7_panel = self.create_panel()
-        dseg7_layout = QVBoxLayout(dseg7_panel)
+        dseg7_display = QWidget()
+        dseg7_panel = self.panel_factory(dseg7_display)
+        dseg7_layout = QVBoxLayout(dseg7_display)
         dseg7_layout.setContentsMargins(10, 5, 10, 5)
 
         dseg7_layout.addStretch()
@@ -151,8 +154,9 @@ class NowPlayingWidget(QWidget):
         dseg7_layout.addStretch()
 
         # DSEG14 - Audio information
-        dseg14_panel = self.create_panel()
-        dseg14_layout = QVBoxLayout(dseg14_panel)
+        dseg14_display = QWidget()
+        dseg14_panel = self.panel_factory(dseg14_display)
+        dseg14_layout = QVBoxLayout(dseg14_display)
         dseg14_layout.setContentsMargins(10, 5, 10, 5)
 
         dseg14_layout.addStretch()
@@ -183,7 +187,6 @@ class NowPlayingWidget(QWidget):
         main_layout.addLayout(controls_row, 1)
 
         self.setMinimumHeight(220)
-        self.setStyleSheet(f"background-color: {COLOR_PANEL};")
 
     def create_button(self, text):
         """Create a playback control button."""
@@ -208,11 +211,6 @@ class NowPlayingWidget(QWidget):
         )
 
         return button
-
-    def create_panel(self):
-        """Create a reusable recessed display housing."""
-
-        return DisplayHousing()
 
     def set_audio_info(self, items):
         """Set audio information and start rotation."""
