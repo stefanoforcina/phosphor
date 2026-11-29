@@ -131,7 +131,7 @@ class Oscilloscope(QWidget):
         self.time_value_label = QLabel("20 ms")
 
         self.time_name_label.setFont(QFont(self.technical_font, 8))
-        self.time_value_label.setFont(QFont(self.technical_font, 9))
+        self.time_value_label.setFont(QFont(self.technical_font, 8))
 
         self.time_name_label.setStyleSheet("color: #9BA89E;")
 
