@@ -75,8 +75,8 @@ class Oscilloscope(QWidget):
         self.peak_unit_label = QLabel("dBFS")
 
         self.peak_name_label.setFont(QFont(self.technical_font, 8))
-        self.peak_number_label.setFont(QFont(self.technical_font, 9))
-        self.peak_unit_label.setFont(QFont(self.technical_font, 9))
+        self.peak_number_label.setFont(QFont(self.technical_font, 8))
+        self.peak_unit_label.setFont(QFont(self.technical_font, 8))
 
         self.peak_name_label.setStyleSheet("color: #9BA89E;")
         self.peak_number_label.setStyleSheet("color: #9BA89E;")
