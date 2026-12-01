@@ -7,6 +7,8 @@ from constants import (
     LED_HEIGHT,
     LED_MARGIN,
     LED_WIDTH,
+    MAX_COLUMNS,
+    MAX_ROWS,
 )
 
 # Oscilloscope LED colors
@@ -129,8 +131,8 @@ class LEDMatrix(QWidget):
         pitch_x = LED_WIDTH + LED_GAP
         pitch_y = LED_HEIGHT + LED_GAP
 
-        columns = max(1, available_width // pitch_x)
-        rows = max(1, available_height // pitch_y)
+        columns = min(MAX_COLUMNS, max(1, available_width // pitch_x))
+        rows = min(MAX_ROWS, max(1, available_height // pitch_y))
 
         matrix_width = columns * pitch_x - LED_GAP
         matrix_height = rows * pitch_y - LED_GAP

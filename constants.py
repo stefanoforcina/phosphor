@@ -82,3 +82,7 @@ LED_WIDTH = 16
 LED_HEIGHT = 8
 LED_GAP = 4
 LED_MARGIN = 10
+
+# Maximum LED matrix dimensions
+MAX_COLUMNS = 64
+MAX_ROWS = 24
