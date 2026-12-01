@@ -1,6 +1,7 @@
 import math
 from pathlib import Path
 
+from mutagen.id3 import APIC, ID3
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QFont, QPalette, QPixmap
 from PySide6.QtMultimedia import QMediaPlayer
@@ -317,6 +318,8 @@ class MainWindow(QMainWindow):
     def load_selected_track(self, track):
         """Load the selected track and update the Now Playing display."""
 
+        self.load_album_cover(track.file_path)
+
         self.current_position = 0
         self.track_duration = 0
 
@@ -568,3 +571,33 @@ class MainWindow(QMainWindow):
 
         self.oscilloscope_left.reset_display()
         self.oscilloscope_right.reset_display()
+
+    def load_album_cover(self, file_path):
+        """Load embedded album artwork from an audio file."""
+
+        self.cover_label.setText("ALBUM ART")
+        self.cover_label.setPixmap(QPixmap())
+
+        try:
+            tags = ID3(file_path)
+
+            for tag in tags.values():
+                if isinstance(tag, APIC):
+                    image_data = tag.data
+
+                    pixmap = QPixmap()
+                    pixmap.loadFromData(image_data)
+
+                    if not pixmap.isNull():
+                        scaled_pixmap = pixmap.scaled(
+                            self.cover_label.size(),
+                            Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation,
+                        )
+
+                        self.cover_label.setPixmap(scaled_pixmap)
+                        self.cover_label.setText("")
+                        return
+
+        except (OSError, ValueError, KeyError) as error:
+            print(f"Unable to load album artwork: {error}")
