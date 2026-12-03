@@ -1,5 +1,5 @@
 # Application
-APP_NAME = "RetroWave Audio Player"
+APP_NAME = "Phosphor"
 
 # Main window
 WINDOW_WIDTH = 1500
