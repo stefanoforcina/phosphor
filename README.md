@@ -7,7 +7,7 @@
 ![License](https://img.shields.io/badge/License-MIT-d3869b)
 
 <p align="center">
-  <img src="resources/images/logo.png" width="400">
+  <img src="resources/images/logo.png" width="200">
 </p>
 
 ## A little journey back to the 80s
