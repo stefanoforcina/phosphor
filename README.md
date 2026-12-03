@@ -1,6 +1,6 @@
 # Phosphor
 
-![Version](https://img.shields.io/badge/version-v0.1.0-8ec07c)
+![Version](https://img.shields.io/badge/version-v1.0.0-8ec07c)
 ![Python](https://img.shields.io/badge/Python-3.13-83a598)
 ![Platform](https://img.shields.io/badge/Platform-Linux-fabd2f)
 ![Status](https://img.shields.io/badge/status-in_development-fe8019)
