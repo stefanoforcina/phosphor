@@ -136,18 +136,34 @@ class MainWindow(QMainWindow):
         display_layout = QHBoxLayout()
 
         # Album cover placeholder
-        self.cover_label = QLabel("ALBUM ART")
+        self.cover_label = QLabel()
         self.cover_label.setFixedSize(ALBUM_COVER_SIZE, ALBUM_COVER_SIZE)
         self.cover_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        # Load default application logo
+        logo_path = "resources/images/logo.png"
+        pixmap = QPixmap(logo_path)
+
+        if not pixmap.isNull():
+            pixmap = pixmap.scaled(
+                ALBUM_COVER_SIZE - 10,
+                ALBUM_COVER_SIZE - 10,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self.cover_label.setPixmap(pixmap)
+        else:
+            self.cover_label.setText("PHOSPHOR")
+
         self.cover_label.setStyleSheet(
-            f"""
-            background-color: {COLOR_DISPLAY};
-            color: {COLOR_PHOSPHOR};
-            border: 1px solid {COLOR_PHOSPHOR};
-            font-weight: bold;
+            """
+            background-color: transparent;
+            border: none;
             """
         )
+
         display_layout.addWidget(self.cover_label)
+        self.show_default_cover()
 
         # Matrix display
         family = self.fonts["matrix_1"]
@@ -575,8 +591,7 @@ class MainWindow(QMainWindow):
     def load_album_cover(self, file_path):
         """Load embedded album artwork from an audio file."""
 
-        self.cover_label.setText("ALBUM ART")
-        self.cover_label.setPixmap(QPixmap())
+        self.show_default_cover()
 
         try:
             tags = ID3(file_path)
@@ -601,3 +616,18 @@ class MainWindow(QMainWindow):
 
         except (OSError, ValueError, KeyError) as error:
             print(f"Unable to load album artwork: {error}")
+
+    def show_default_cover(self):
+        logo_path = "resources/images/logo.png"
+
+        pixmap = QPixmap(logo_path)
+
+        if not pixmap.isNull():
+            pixmap = pixmap.scaled(
+                ALBUM_COVER_SIZE,
+                ALBUM_COVER_SIZE,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+
+            self.cover_label.setPixmap(pixmap)
