@@ -36,6 +36,10 @@ Because sometimes, all it takes is a song, a glowing display, and a few memories
 
 **Welcome to Phosphor.**
 
+## Screenshot
+
+<img src="images/Phosphor.png">
+
 ## License
 
 RetroWave Audio Player is released under the [MIT License](LICENSE).
